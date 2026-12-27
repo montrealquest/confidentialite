@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Supprimer mon compte · Montreal Quest</title>
+<style>
+body{margin:0;background:#fff5ec;color:#3a261c;font:17px/1.6 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:40px 20px 72px}
+h1{font:600 32px/1.2 Georgia,serif;margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 14px}.sub{color:#75594a;font-size:15px}
+.box{background:#fffdf9;border-radius:24px;padding:24px;margin:24px 0}
+button{display:block;width:100%;min-height:52px;margin:0 0 12px;border:0;border-radius:26px;font:600 17px system-ui,sans-serif;background:#f9a85f;color:#3a261c;cursor:pointer}
+button.danger{background:#9b382d;color:#fff}
+button.plain{background:none;color:#a14a17;margin:0}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #3a261c;outline-offset:3px}
+a{color:#a14a17}[hidden]{display:none!important}.who{overflow-wrap:anywhere}
+#lang{width:auto;min-height:44px;margin:0 0 8px}
+</style>
+</head>
+<body><main>
+<button id="lang" class="plain" type="button" lang="en">English</button>
+<h1 data-t="title"></h1>
+<p class="sub">Montreal Quest</p>
+<div class="box" aria-live="polite">
+<p id="message" hidden></p>
+<section id="login">
+<p data-t="intro"></p>
+<button type="button" data-provider="google" data-t="google"></button>
+<button type="button" data-provider="apple" data-t="apple" hidden></button>
+</section>
+<section id="confirm" hidden>
+<p class="who"><span data-t="account"></span> <strong id="who"></strong></p>
+<p data-t="warning"></p>
+<p data-t="subscription"></p>
+<button type="button" id="delete" class="danger" data-t="delete"></button>
+<button type="button" id="keep" class="plain" data-t="keep"></button>
+</section>
+</div>
+<p class="sub" data-t="kept"></p>
+<p><a href="index.html" id="policy" data-t="policy"></a></p>
+</main>
+<script>
+const API='https://sarksnxzwjywdqzgossm.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhcmtzbnh6d2p5d2Rxemdvc3NtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3NDAxMzUsImV4cCI6MjEwMTMxNjEzNX0.JxaqNBCfd8wopKZp-5ostPCleRqwpOmEwiD4IYxmP4Y';
+const T={fr:{title:'Supprimer mon compte',intro:'Connecte-toi avec le compte que tu utilises dans l’app. Rien n’est supprimé avant ta confirmation.',google:'Continuer avec Google',apple:'Continuer avec Apple',account:'Compte :',warning:'Ton profil, ta progression, tes MQ Coins, tes couronnes, tes amis et tes messages seront effacés pour toujours. On ne pourra pas les récupérer.',subscription:'Un abonnement Explorateur+ ne s’arrête pas tout seul : annule-le aussi dans la boutique de ton téléphone.',delete:'Supprimer mon compte',keep:'Garder mon compte',kept:'On conserve seulement les registres d’achat exigés par nos obligations comptables et fiscales.',policy:'Politique de confidentialité',done:'Ton compte est supprimé. Merci d’avoir exploré Montréal avec nous.',cancelled:'Ton compte est gardé. Rien n’a été supprimé.',error:'La suppression n’a pas fonctionné et ton compte existe toujours. Réessaie dans quelques minutes.',signin:'La connexion n’a pas fonctionné. Réessaie.',admin:'Ce compte administre Montreal Quest et ne peut pas être supprimé ici.'},
+en:{title:'Delete my account',intro:'Sign in with the account you use in the app. Nothing is deleted until you confirm.',google:'Continue with Google',apple:'Continue with Apple',account:'Account:',warning:'Your profile, progress, MQ Coins, crowns, friends and messages will be erased forever. We cannot bring them back.',subscription:'An Explorer+ subscription does not stop by itself: cancel it in your phone’s store too.',delete:'Delete my account',keep:'Keep my account',kept:'We only keep the purchase records our accounting and tax obligations require.',policy:'Privacy policy',done:'Your account is deleted. Thank you for exploring Montreal with us.',cancelled:'Your account is kept. Nothing was deleted.',error:'The deletion did not work and your account still exists. Try again in a few minutes.',signin:'Sign-in did not work. Try again.',admin:'This account manages Montreal Quest and cannot be deleted here.'}};
+const $=id=>document.getElementById(id);
+let lang=new URLSearchParams(location.search).get('lang')||(navigator.language.startsWith('fr')?'fr':'en'),token=null,message=null;
+if(!T[lang])lang='fr';
+function paint(){
+  document.documentElement.lang=lang==='fr'?'fr-CA':'en';
+  document.title=T[lang].title+' · Montreal Quest';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[lang][e.dataset.t]);
+  $('lang').textContent=lang==='fr'?'English':'Français';$('lang').lang=lang==='fr'?'en':'fr';
+  $('policy').href='index.html#'+lang;
+  $('message').hidden=!message;$('message').textContent=message?T[lang][message]:'';
+}
+function show(step,text){message=text||null;$('login').hidden=step!=='login';$('confirm').hidden=step!=='confirm';paint()}
+const call=(path,method='GET')=>fetch(API+path,{method,headers:{apikey:KEY,Authorization:'Bearer '+(token||KEY),'Content-Type':'application/json'},body:method==='POST'?'{}':undefined});
+$('lang').onclick=()=>{lang=lang==='fr'?'en':'fr';paint()};
+document.querySelectorAll('[data-provider]').forEach(b=>b.onclick=()=>{
+  const back=location.origin+location.pathname+'?lang='+lang;
+  location.href=API+'/auth/v1/authorize?provider='+b.dataset.provider+'&redirect_to='+encodeURIComponent(back)+(b.dataset.provider==='google'?'&prompt=select_account':'');
+});
+$('keep').onclick=()=>{call('/auth/v1/logout?scope=local','POST').catch(()=>{});token=null;show('login','cancelled')};
+$('delete').onclick=async()=>{
+  $('delete').disabled=$('keep').disabled=true;
+  try{
+    const r=await call('/rest/v1/rpc/delete_my_account','POST');
+    if(r.ok){token=null;show('done','done')}
+    else show('confirm',(await r.text()).includes('admin_account')?'admin':'error');
+  }catch{show('confirm','error')}
+  $('delete').disabled=$('keep').disabled=false;
+};
+async function start(){
+  const back=new URLSearchParams(location.hash.slice(1)),query=new URLSearchParams(location.search);
+  token=back.get('access_token');
+  // The key to the account never stays in the address bar or the history.
+  history.replaceState(null,'',location.pathname+'?lang='+lang);
+  show('login',back.get('error')||query.get('error')?'signin':null);
+  call('/auth/v1/settings').then(r=>r.json()).then(s=>document.querySelector('[data-provider=apple]').hidden=!s.external?.apple).catch(()=>{});
+  if(!token)return;
+  try{
+    const r=await call('/auth/v1/user');if(!r.ok)throw 0;
+    const u=await r.json();$('who').textContent=u.email||u.user_metadata?.full_name||u.id;show('confirm');
+  }catch{token=null;show('login','signin')}
+}
+start();
+</script>
+</body></html>
